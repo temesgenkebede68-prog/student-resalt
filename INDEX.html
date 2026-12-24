@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Years 3 IT - Student Result Portal</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 720px; margin: 20px auto; padding: 0 12px; background: #f4f6f9; color: #222; }
+  .card { background: #fff; padding: 18px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); margin-bottom: 16px; }
+  h2, h3 { margin-top: 0; color: #1a3c6e; }
+  input, select, button { width: 100%; padding: 10px; margin: 6px 0; box-sizing: border-box; border: 1px solid #ccc; border-radius: 5px; font-size: 14px; }
+  button { background: #1a3c6e; color: #fff; border: none; cursor: pointer; font-weight: bold; }
+  button:hover { background: #142f57; }
+  .btn-sec { background: #555; }
+  .btn-del { background: #c0392b; width: auto; padding: 5px 10px; margin: 0; font-size: 12px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .tabs button { flex: 1; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+  th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+  th { background: #e9eef5; }
+  .hidden { display: none; }
+  .badge-pass { color: green; font-weight: bold; }
+  .badge-fail { color: red; font-weight: bold; }
+  .tg-share { display: block; text-align: center; margin-top: 12px; padding: 10px; background: #0088cc; color: #fff; text-decoration: none; border-radius: 5px; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h2>YEARS 3 IT 4 ዙር የግሩፕ አንድ - የተማሪዎች ውጤት ማያ</h2>
+  <div class="tabs">
+    <button type="button" onclick="showTab('student')">ውጤት ለማየት (Student)</button>
+    <button type="button" class="btn-sec" onclick="showTab('admin')">አስተዳዳሪ (Admin)</button>
+  </div>
+</div>
+
+<!-- Student View -->
+<div id="studentTab" class="card">
+  <h3>ውጤት ፈልግ (Search Result)</h3>
+  <input id="searchId" placeholder="የተማሪ ID አስገባ (ለምሳሌ: IT/00/17)">
+  <button type="button" onclick="checkResult()">ውጤት አሳይ</button>
+  <div id="resultBox"></div>
+</div>
+
+<!-- Admin Login -->
+<div id="adminLogin" class="card hidden">
+  <h3>የአስተዳዳሪ መግቢያ</h3>
+  <input id="adminPass" type="password" placeholder="Admin Password">
+  <button type="button" onclick="loginAdmin()">ግባ</button>
+</div>
+
+<!-- Admin Panel -->
+<div id="adminPanel" class="card hidden">
+  <h3>አዲስ ተማሪ / ውጤት መዝግብ</h3>
+  <form id="addForm">
+    <input id="sid" placeholder="Student ID (ለምሳሌ: IT/000/17)" required>
+    <input id="sname" placeholder="ሙሉ ስም (Full Name)" required>
+    <input id="course" placeholder="ኮርስ / ትምህርት (ለምሳሌ: Internet Programming)" required>
+    <input id="score" type="number" min="0" max="100" placeholder="ነጥብ ከ100 (0-100)" required>
+    <button type="submit">አስቀምጥ (Save Result)</button>
+  </form>
+
+  <h3>የተመዘገቡ ውጤቶች ዳታቤዝ</h3>
+  <table>
+    <thead>
+      <tr><th>ID</th><th>ስም</th><th>ኮርስ</th><th>ነጥብ</th><th>ግሬድ</th><th>አጥፋ</th></tr>
+    </thead>
+    <tbody id="adminTbody"></tbody>
+  </table>
+</div>
+
+<script>
+const KEY = "it_year3_results_db_v4";
+
+const defaultDB = [
+  { id: "IT/076/17", name: "Temesgen Kebede", course: "Internet Programming", score: 70 },
+  { id: "IT/076/17", name: "Temesgen Kebede", course: "Advanced Database", score: 70 },
+  { id: "IT/076/17", name: "Temesgen Kebede", course: "OOPJ", score: 50 },
+  { id: "IT/076/17", name: "Temesgen Kebede", course: "Computer Maintenance", score: 70 },
+  { id: "IT/076/17", name: "Temesgen Kebede", course: "Multimedia", score: 40 },
+
+  { id: "IT/061/17", name: "Bosena Asfaw", course: "Internet Programming", score: 75 },
+  { id: "IT/061/17", name: "Bosena Asfaw", course: "Advanced Database", score: 80 },
+  { id: "IT/061/17", name: "Bosena Asfaw", course: "OOPJ", score: 80 },
+  { id: "IT/061/17", name: "Bosena Asfaw", course: "Computer Maintenance", score: 70 },
+  { id: "IT/061/17", name: "Bosena Asfaw", course: "Multimedia", score: 90 },
+
+  { id: "IT/070/17", name: "Melku Kasa", course: "Internet Programming", score: 69 },
+  { id: "IT/070/17", name: "Melku Kasa", course: "Advanced Database", score: 70 },
+  { id: "IT/070/17", name: "Melku Kasa", course: "OOPJ", score: 80 },
+  { id: "IT/070/17", name: "Melku Kasa", course: "Computer Maintenance", score: 85 },
+  { id: "IT/070/17", name: "Melku Kasa", course: "Multimedia", score: 90 },
+
+  { id: "IT/060/17", name: "Brhanu Gebra", course: "Internet Programming", score: 50 },
+  { id: "IT/060/17", name: "Brhanu Gebra", course: "Advanced Database", score: 70 },
+  { id: "IT/060/17", name: "Brhanu Gebra", course: "OOPJ", score: 90 },
+  { id: "IT/060/17", name: "Brhanu Gebra", course: "Computer Maintenance", score: 70 },
+  { id: "IT/060/17", name: "Brhanu Gebra", course: "Multimedia", score: 90 },
+
+  // ማሳሰቢያ፡ የ melkamu birhanu ID ከ Melku Kasa እንዳይደጋገም IT/071/17 ተደርጓል። ትክክለኛውን ID እዚህ መቀየር ትችላለህ።
+  { id: "IT/071/17", name: "Melkamu Birhanu", course: "Internet Programming", score: 79 },
+  { id: "IT/071/17", name: "Melkamu Birhanu", course: "Advanced Database", score: 80 },
+  { id: "IT/071/17", name: "Melkamu Birhanu", course: "OOPJ", score: 60 },
+  { id: "IT/071/17", name: "Melkamu Birhanu", course: "Computer Maintenance", score: 85 },
+  { id: "IT/071/17", name: "Melkamu Birhanu", course: "Multimedia", score: 90 }
+];
+
+function getDB() {
+  const raw = localStorage.getItem(KEY);
+  const saved = raw ? JSON.parse(raw) : [];
+  const merged = [...defaultDB];
+  for (const s of saved) {
+    if (!merged.some(d => d.id.toLowerCase() === s.id.toLowerCase() && d.course.toLowerCase() === s.course.toLowerCase())) {
+      merged.push(s);
+    }
+  }
+  return merged;
+}
+
+function saveDB(data) {
+  localStorage.setItem(KEY, JSON.stringify(data));
+  renderAdmin();
+}
+
+function getGrade(s) {
+  if (s >= 90) return "A+";
+  if (s >= 85) return "A";
+  if (s >= 80) return "A-";
+  if (s >= 75) return "B+";
+  if (s >= 70) return "B";
+  if (s >= 60) return "C";
+  if (s >= 50) return "D";
+  return "F";
+}
+
+function showTab(tab) {
+  document.getElementById("studentTab").classList.toggle("hidden", tab !== "student");
+  document.getElementById("adminLogin").classList.toggle("hidden", tab !== "admin");
+  document.getElementById("adminPanel").classList.add("hidden");
+}
+
+function loginAdmin() {
+  const p = document.getElementById("adminPass").value;
+  if (p === "admin123") {
+    document.getElementById("adminLogin").classList.add("hidden");
+    document.getElementById("adminPanel").classList.remove("hidden");
+    renderAdmin();
+  } else {
+    alert("የይለፍ ቃል ስህተት ነው!");
+  }
+}
+
+function checkResult() {
+  const id = document.getElementById("searchId").value.trim().toLowerCase();
+  const db = getDB();
+  const matches = db.filter(r => r.id.toLowerCase() === id);
+  const box = document.getElementById("resultBox");
+
+  if (matches.length === 0) {
+    box.innerHTML = `<p style="color:red;margin-top:10px;">በዚህ ID (${id || "ባዶ"}) የተመዘገበ ውጤት አልተገኘም።</p>`;
+    return;
+  }
+
+  const avg = (matches.reduce((sum, m) => sum + Number(m.score), 0) / matches.length).toFixed(1);
+  const summaryLines = matches.map(m => `${m.course}: ${m.score} (${getGrade(m.score)})`).join("\n");
+  const shareText = encodeURIComponent(`${matches[0].name} (${matches[0].id}) - Avg: ${avg}\n${summaryLines}`);
+  const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(location.href)}&text=${shareText}`;
+
+  box.innerHTML = `
+    <table>
+      <tr><th>ስም</th><td>${matches[0].name}</td></tr>
+      <tr><th>ID</th><td>${matches[0].id}</td></tr>
+      <tr><th>አማካይ (Average)</th><td>${avg}</td></tr>
+    </table>
+    <table>
+      <thead><tr><th>ኮርስ</th><th>ነጥብ</th><th>ግሬድ</th><th>ሁኔታ</th></tr></thead>
+      <tbody>
+        ${matches.map(m => `
+          <tr>
+            <td>${m.course}</td>
+            <td>${m.score}</td>
+            <td>${getGrade(m.score)}</td>
+            <td class="${m.score >= 50 ? 'badge-pass' : 'badge-fail'}">${m.score >= 50 ? 'Pass' : 'Fail'}</td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
+    <a class="tg-share" href="${shareUrl}" target="_blank" rel="noopener">በቴሌግራም አጋራ</a>
+  `;
+}
+
+function renderAdmin() {
+  const db = getDB();
+  document.getElementById("adminTbody").innerHTML = db.map((r, i) => `
+    <tr>
+      <td>${r.id}</td>
+      <td>${r.name}</td>
+      <td>${r.course}</td>
+      <td>${r.score}</td>
+      <td>${getGrade(r.score)}</td>
+      <td><button class="btn-del" onclick="delRow(${i})">Delete</button></td>
+    </tr>
+  `).join("");
+}
+
+window.delRow = function(i) {
+  const db = getDB();
+  db.splice(i, 1);
+  saveDB(db);
+};
+
+document.getElementById("addForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const db = getDB();
+  db.push({
+    id: document.getElementById("sid").value.trim(),
+    name: document.getElementById("sname").value.trim(),
+    course: document.getElementById("course").value.trim(),
+    score: Number(document.getElementById("score").value)
+  });
+  saveDB(db);
+  e.target.reset();
+});
+</script>
+</body>
+</html>
